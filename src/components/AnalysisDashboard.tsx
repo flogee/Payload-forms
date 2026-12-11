@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import type { AnalysisReport, AnalysisSeries } from '@/survey/analysis-types'
+import { exportReceiptText } from '@/survey/export-receipt'
 import { AnalysisChart } from './AnalysisChart'
 import './AnalysisDashboard.css'
 
@@ -21,6 +22,42 @@ function Denominators({ series }: { series: AnalysisSeries }) {
     <div><dt>Fehlende Angaben</dt><dd>{number(series.missing)}</dd></div>
     <div><dt>Nicht gefragt · Sprungregel</dt><dd>{number(series.notAsked)}</dd></div>
   </dl>
+}
+
+function AnalysisDownload({ url, surveyID }: { url: string; surveyID: number }) {
+  const [state, setState] = useState<{ pending?: boolean; receipt?: string; error?: boolean }>({})
+
+  async function download() {
+    setState({ pending: true })
+    try {
+      const response = await fetch(url, { cache: 'no-store' })
+      if (!response.ok || !response.headers.get('content-disposition')?.startsWith('attachment;')) {
+        throw new Error('Download unavailable')
+      }
+      const fileURL = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = fileURL
+      link.download = `auswertung-${surveyID}-berichtsdaten.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(fileURL), 1000)
+      setState({ receipt: exportReceiptText(response.headers) ?? 'Download bereit.' })
+    } catch {
+      setState({ error: true })
+    }
+  }
+
+  return <div className="analysis-sharing">
+    <h2>Weiterverwenden</h2>
+    <button className="analysis-download" type="button" disabled={state.pending} onClick={() => void download()}>
+      {state.pending ? 'Berichtsdaten werden erstellt …' : 'JSON-Berichtsdaten ↓'}
+    </button>
+    <p>Enthält zusammengefasste Ergebnisse. Kleine Fallzahlen werden ausgeblendet.</p>
+    {state.receipt && <p className="analysis-download-receipt" role="status">{state.receipt}</p>}
+    {state.error && <p role="alert">Der Download konnte nicht geladen werden. Bitte erneut versuchen.</p>}
+    <p>Diagramme und SVG zeigen interne Teamzahlen und können kleine Gruppen enthalten.</p>
+  </div>
 }
 
 export function AnalysisDashboard({ report, surveys, demo = false }: Props) {
@@ -58,7 +95,7 @@ export function AnalysisDashboard({ report, surveys, demo = false }: Props) {
       <div className="analysis-body">
         <aside className="analysis-sidebar"><p className="analysis-eyebrow">Abschnitte</p><nav aria-label="Auswertungsabschnitte"><ol>
           {report.sections.map((section, index) => <li key={section.id}><a href={`#${id}-section-${index}`} onClick={() => setOpenSections(previous => new Set([...previous, section.id]))}><span>{String(index + 1).padStart(2, '0')}</span>{section.title}</a></li>)}
-        </ol></nav><div className="analysis-sharing"><h2>Weiterverwenden</h2><a className="analysis-download" href={exportURL('json')} download>JSON / MCP ↓</a><p>JSON blendet kleine Gruppen aus. MCP ist auf Pretests beschränkt. Für die Weitergabe diese geschützte Zusammenfassung verwenden.</p><p>Diagramme und SVG zeigen interne Teamzahlen und können kleine Gruppen enthalten.</p></div></aside>
+        </ol></nav><AnalysisDownload key={report.survey.id} url={exportURL('json')} surveyID={report.survey.id} /></aside>
         <div className="analysis-sections">
           {!report.responses && <p className="analysis-empty" role="status">Für diese Fassung liegen noch keine Einsendungen vor. Die Bezugsgrößen bleiben sichtbar; Verteilungen erscheinen mit den ersten Antworten.</p>}
           {report.sections.map((section, index) => <details className="analysis-section" key={section.id} id={`${id}-section-${index}`} open={openSections.has(section.id)} onToggle={event => {

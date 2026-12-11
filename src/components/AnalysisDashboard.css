@@ -39,6 +39,9 @@
 .analysis-sharing p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 14px 0 0; }
 .analysis-download { display: inline-block; padding: 9px 13px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px; text-decoration: none; background: #fffdf8; }
 .analysis-download:hover { border-color: var(--teal); }
+.analysis-sharing button.analysis-download { color: inherit; font-family: inherit; min-height: 44px; cursor: pointer; }
+.analysis-sharing button.analysis-download:disabled { cursor: wait; }
+.analysis-sharing .analysis-download-receipt { color: var(--ink); }
 .analysis-sections { min-width: 0; }
 .analysis-section { scroll-margin-top: 24px; border-top: 1px solid var(--line); }
 .analysis-section:last-of-type { border-bottom: 1px solid var(--line); }
