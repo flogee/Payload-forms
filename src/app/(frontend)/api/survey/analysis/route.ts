@@ -5,6 +5,7 @@ import { AnalysisError, loadAnalysis, parseSurveyID } from '@/survey/analysis-lo
 import { forSharing } from '@/survey/analysis'
 import { demoReport } from '@/survey/analysis-demo'
 import { analysisSVG } from '@/survey/analysis-svg'
+import { exportReceiptHeaders } from '@/survey/export-receipt'
 export const dynamic = 'force-dynamic'
 const privateHeaders = { 'Cache-Control': 'private, no-store', Vary: 'Cookie, Authorization', 'X-Content-Type-Options': 'nosniff' }
 const problem = (error: string, status: number) => Response.json({ error }, { status, headers: privateHeaders })
@@ -26,7 +27,13 @@ export async function GET(req: Request) {
         'Content-Security-Policy': "default-src 'none'; sandbox",
       } })
     }
-    return Response.json(forSharing(report), { headers: { ...privateHeaders, 'Content-Disposition': `attachment; filename="auswertung-${report.survey.id}-berichtsdaten.json"` } })
+    const shared = forSharing(report)
+    const suppressedSeries = shared.sections.flatMap(section => section.series).filter(series => series.suppressed).length
+    return Response.json(shared, { headers: {
+      ...privateHeaders,
+      'Content-Disposition': `attachment; filename="auswertung-${report.survey.id}-berichtsdaten.json"`,
+      ...exportReceiptHeaders(shared.generatedAt, shared.responses, suppressedSeries),
+    } })
   } catch (error) {
     if (error instanceof AnalysisError) return problem(error.message, error.status)
     console.error('Analysis could not be loaded')

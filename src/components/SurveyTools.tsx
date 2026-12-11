@@ -3,10 +3,11 @@
 import { Button, useDocumentInfo } from '@payloadcms/ui'
 import { useEffect, useId, useRef, useState } from 'react'
 import { surveyToolsURLs } from '@/survey/survey-tools'
+import { exportReceiptText } from '@/survey/export-receipt'
 import './SurveyTools.css'
 
 type Operation = 'json' | 'markdown' | 'csv' | 'duplicate'
-type Result = { key: string; operation?: Operation; error?: string; copyID?: number; download?: { url: string; filename: string } }
+type Result = { key: string; operation?: Operation; error?: string; copyID?: number; download?: { url: string; filename: string; receipt?: string } }
 const message = (body: unknown, fallback: string) => body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : fallback
 
 export function SurveyTools() {
@@ -82,7 +83,8 @@ function SavedSurveyTools({ id, savedKey }: { id: string | number; savedKey: str
         const url = URL.createObjectURL(blob)
         objectURL.current = url
         const filename = operation === 'csv' ? `fragebogen-${id}-antworten.csv` : `fragebogen-${id}.${operation === 'json' ? 'json' : 'md'}`
-        setResult({ key: snapshot, download: { url, filename } })
+        const receipt = operation === 'csv' ? exportReceiptText(response.headers) : undefined
+        setResult({ key: snapshot, download: { url, filename, receipt } })
         const link = document.createElement('a')
         link.href = url; link.download = filename
         document.body.appendChild(link); link.click(); link.remove()
@@ -105,14 +107,15 @@ function SavedSurveyTools({ id, savedKey }: { id: string | number; savedKey: str
       <Button type="button" buttonStyle="secondary" size="small" disabled={busy} onClick={() => void run('markdown')}>Fragebogen als Markdown</Button>
       <Button type="button" buttonStyle="secondary" size="small" disabled={busy} onClick={() => void run('csv')}>Antwortdaten als CSV</Button>
     </div>
-    <p className="survey-tools__hint">Fragebogen-Downloads enthalten Inhalte und Datenschutzangaben; Bilder bleiben Medienreferenzen. CSV enthält höchstens 1.000 Antworten und keine getrennten Kontaktangaben.</p>
+    <p className="survey-tools__hint">Fragebogen-Downloads enthalten Inhalte und Datenschutzangaben. Bilder bleiben Medienreferenzen.</p>
+    <p className="survey-tools__hint">Der CSV-Export enthält bis zu 1.000 Einzelantworten, darunter gespeicherte Freitexte und gegebenenfalls Organisationsnamen. Getrennt gespeicherte Kontaktdaten bleiben geschützt.</p>
+    {current?.download && <p role="status">{current.download.receipt ?? 'Download bereit.'} <a href={current.download.url} download={current.download.filename}>Datei speichern</a></p>}
     <Button type="button" buttonStyle="secondary" size="small" disabled={busy || !!current?.copyID} onClick={() => void run('duplicate')}>
       {pendingRetry ? 'Duplizierung erneut prüfen' : 'Als neuen Entwurf duplizieren'}
     </Button>
     <p className="survey-tools__hint">Die Kopie enthält keine Antworten. Datenschutz erneut prüfen; E-Mail-Versand und Fristerinnerungen sind ausgeschaltet.</p>
     {pendingRetry && !current?.copyID && <p role="status">Ein Duplizierungsversuch ist noch unbestätigt. „Erneut prüfen“ verwendet dieselbe Anfragekennung.</p>}
     {current?.copyID && <p role="status">Kopie gespeichert. <a href={`/admin/collections/surveys/${current.copyID}`}>Neuen Entwurf öffnen</a></p>}
-    {current?.download && <p role="status">Download bereit. <a href={current.download.url} download={current.download.filename}>Datei speichern</a></p>}
     <p role={current?.error ? 'alert' : 'status'} aria-live="polite">{current?.error || (busy ? 'Bitte warten …' : '')}</p>
   </section>
 }
