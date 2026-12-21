@@ -20,6 +20,7 @@ export async function checkSurveyToolsHTTP(base: string, token: string, apiKey: 
     assert.match(response.headers.get('cache-control') || '', /(?:^|,\s*)no-store(?:,|$)/); await response.body?.cancel()
   }
   for (const headers of [{}, mcp]) {
+    await status(request('/api/survey/export/spss?surveyID=1&dataset=test&variant=full', { headers }), 401, 'SPSS requires a human team session')
     await status(request('/api/survey/definition/1', { headers }), 401, 'questionnaire downloads require human staff authentication')
     await status(json('/api/survey/duplicate/1', { requestID: randomUUID() }, headers), 401, 'MCP and anonymous clients cannot duplicate')
   }
@@ -96,6 +97,27 @@ export async function checkSurveyToolsHTTP(base: string, token: string, apiKey: 
   const csvText = await csv.text()
   assert.ok(csvText.includes('TOOLS RESPONSE DUMMY'))
   assert.ok(!csvText.includes(contactEmail))
+  const spss = `/api/survey/export/spss?surveyID=${source.id}`
+  for (const bad of ['', '&dataset=mixed&variant=full', '&dataset=test&variant=full&variant=statistics', '&dataset=real&variant=other']) {
+    await status(request(spss + bad, { headers: auth }), 400, 'require an unambiguous cohort and export variant')
+  }
+  await status(request(spss + '&dataset=real&variant=full', { headers: auth }), 422, 'no pretests in the real export')
+  for (const variant of ['statistics', 'full']) {
+    const sav = await request(spss + '&dataset=test&variant=' + variant, { headers: auth })
+    assert.equal(sav.status, 200)
+    assert.match(sav.headers.get('cache-control') ?? '', /no-store/)
+    assert.equal(sav.headers.get('x-forms-export-response-count'), '1')
+    assert.equal(sav.headers.get('content-type'), 'application/x-spss-sav')
+    assert.match(sav.headers.get('content-disposition') ?? '', /\.sav"$/)
+    const bytes = Buffer.from(await sav.arrayBuffer())
+    assert.equal(bytes.toString('ascii', 0, 4), '$FL2')
+    assert.equal(bytes.readInt32LE(80), 1)
+    const revision = csvText.match(/"([0-9a-f]{64})"/)?.[1]
+    assert.ok(revision)
+    assert.equal(bytes.includes(revision), variant === 'full')
+    assert.equal(bytes.includes('TOOLS RESPONSE DUMMY'), variant === 'full')
+    assert.ok(!bytes.includes(contactEmail) && !bytes.includes('TOOLS CONTACT DUMMY'))
+  }
   const emptyCSV = await request(`/api/survey/export?surveyID=${copied.id}`, { headers: auth })
   assert.equal(emptyCSV.status, 200)
   assert.equal(emptyCSV.headers.get('x-forms-export-response-count'), '0')

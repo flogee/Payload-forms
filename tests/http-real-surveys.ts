@@ -87,8 +87,14 @@ export async function checkRealSurveysHTTP(base: string, token: string, apiKey: 
   const csv = await (await request(`/api/survey/export?surveyID=${survey.id}`, { headers: auth })).text()
   assert.match(csv, /"false"/)
   assert.ok(!csv.includes('synthetic@example.org'))
+  const sav = await request(`/api/survey/export/spss?surveyID=${survey.id}&dataset=real&variant=full`, { headers: auth })
+  assert.equal(sav.status, 200)
+  const savData = Buffer.from(await sav.arrayBuffer())
+  assert.ok(!savData.includes('synthetic@example.org'))
   const report = await (await request(`/api/survey/analysis?surveyID=${survey.id}`, { headers: auth })).json() as any
   assert.equal(report.dataset, 'real')
+  assert.equal(savData.readInt32LE(80), 2, 'two distinct live submissions, excluding retries and pretests')
+  assert.equal(report.responses, null, 'the shared report continues to suppress small cohorts')
   // Real persistence path, only in this disposable synthetic installation.
   const originalResponse = structuredClone(response)
   const current = await (await request(path + '?depth=0', { headers: auth })).json() as any
