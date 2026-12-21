@@ -42,6 +42,18 @@ running this version. Existing surveys start with the standard confirmation.
 - Charts and SVG downloads, plus limited MCP tools for drafts and reduced statistical reports.
 - Atomic usage budgets, rate limits, bounded uploads and request bodies, and bounded operational warnings.
 
+## SPSS downloads
+
+In the saved questionnaire, open **Veröffentlichen → Downloads und Kopie → SPSS-Export (.sav)**.
+Choose real responses or pretests. A personal team login is required. The download receipt shows the number of cases and the creation time.
+
+- The default file has one row per response and numeric variables only. Text and repeatable lists have an answer-present indicator. Responses can still be identifying in combination. Keep both versions restricted.
+- **Mit Freitexten und Kennungen** adds response IDs, timestamps, duration, questionnaire version and original CSV revision, free text, notes and repeatable lists (JSON). Neither version reads separate contact records.
+- Variable labels identify the original question or row. Short names use up to eight ASCII characters with collision suffixes. `FALL` numbers rows within this download only. Use value labels when comparing different questionnaires or previous recodes.
+- Single choices and matrix rows use one-based option positions. The option key `unknown` is coded 99. Counts use −1 for unknown and −2 for not applicable. These codes are declared missing. Unanswered numeric items are system-missing. For conditional questions an extra indicator reports whether the question was shown.
+- Multiple choices have a 0/1 column per option, grouped as a multiple-response set when there are at least two options. An unanswered group stays missing throughout. Ranking columns contain each option's position. Sliders and five-point ratings retain their numeric values.
+- The UTF-8 download requires compatible stored questionnaire versions. Limits are 1,000 cases, 2,048 variables, 32,767 bytes per string and 16 MiB per file. Long descriptive labels may be abbreviated. Incompatible or oversized exports fail without returning a partial file. The CSV download is unchanged.
+
 ## Try it locally
 
 ```sh

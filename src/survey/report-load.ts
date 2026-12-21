@@ -16,7 +16,7 @@ export function reportDataset(value: unknown): 'real' | 'test' | undefined {
 }
 
 /** This human-only loader deliberately does not feed the aggregate API or MCP. */
-export async function loadSurveyReport(payload: Payload, surveyID: number, user: TypedUser, requestedDataset?: 'real' | 'test') {
+export async function loadReportCohort(payload: Payload, surveyID: number, user: TypedUser, requestedDataset?: 'real' | 'test') {
   if (!isTeamUser(user) || user._strategy === 'mcp-api-key') throw new AnalysisError('Der Gesamtbericht ist ausschließlich im persönlichen Teamzugang verfügbar.', 403)
   const scope = { user, overrideAccess: false as const, depth: 0 }
   const found = await payload.find({ collection: 'surveys', ...scope, where: { id: { equals: surveyID } }, limit: 1,
@@ -39,10 +39,15 @@ export async function loadSurveyReport(payload: Payload, surveyID: number, user:
   const { definition, corrected } = await resolveAnalysisDefinition(payload, surveyID, fromStored(survey), definitions, { user })
   const records: ReportRecord[] = rows.docs.map(row => ({ id: row.id, answers: row.answers as Answers,
     createdAt: row.createdAt, durationSeconds: row.durationSeconds, testOnly: row.testOnly }))
+  return { definition, corrected, records, survey, dataset, instruments: definitions }
+}
+
+export async function loadSurveyReport(payload: Payload, surveyID: number, user: TypedUser, requestedDataset?: 'real' | 'test') {
+  const { definition, corrected, records, survey, dataset } = await loadReportCohort(payload, surveyID, user, requestedDataset)
   const total = await payload.count({ collection: 'responses', user, overrideAccess: false, where: { survey: { equals: surveyID } } })
   const aggregate = analyze(definition, records, { id: survey.id, title: survey.title, slug: survey.slug, version: definition.version, phase: String(survey.phase) })
   aggregate.dataset = dataset
-  const report = buildSurveyReport({ definition, records, aggregate, dataset, excludedResponses: Math.max(0, total.totalDocs - rows.totalDocs) })
+  const report = buildSurveyReport({ definition, records, aggregate, dataset, excludedResponses: Math.max(0, total.totalDocs - records.length) })
   if (corrected) report.usesCorrectedLabels = true
   return report
 }

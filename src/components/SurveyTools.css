@@ -11,3 +11,9 @@
 .survey-tools__hint { color: var(--theme-elevation-600); }
 .survey-tools p { overflow-wrap: anywhere; }
 .survey-tools a:focus-visible { outline: 2px solid var(--theme-elevation-800); outline-offset: 2px; }
+.survey-tools__spss { min-width: 0; margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--theme-elevation-200); }
+.survey-tools__spss legend { font-weight: 600; padding: 0 .4rem; }
+.survey-tools__spss .survey-tools__buttons { align-items: center; }
+.survey-tools__spss select { font: inherit; max-width: 100%; padding: .5rem; border: 1px solid var(--theme-elevation-300); background: var(--theme-input-bg); color: inherit; border-radius: var(--style-radius-s); }
+.survey-tools__spss label { display: flex; align-items: center; gap: .4rem; }
+.survey-tools__spss p { margin: .65rem 0 0; }
