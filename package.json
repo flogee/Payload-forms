@@ -30,7 +30,7 @@
     "release:cloudflare": "node scripts/release-internal.mjs"
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.11.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@payloadcms/db-d1-sqlite": "3.90.2",
     "@payloadcms/next": "3.90.2",
     "@payloadcms/plugin-mcp": "3.90.2",
